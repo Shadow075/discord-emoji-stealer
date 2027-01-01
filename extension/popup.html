@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Discord Emoji Stealer</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="mode-popup">
+  <div id="app" class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="icons/icon-32.png" alt="" class="brand-icon">
+        <div class="brand-text">
+          <div class="brand-title" data-i18n="brandTitle">Emoji Stealer</div>
+          <div class="brand-sub" id="source-badge">Discord → Zen</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-lang" class="lang-btn" title="Switch language (EN / RU)">EN</button>
+        <button id="btn-refresh" class="icon-btn" title="Refresh list" data-i18n-title="refreshTitle">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <polyline points="21 3 21 9 15 9"/>
+          </svg>
+        </button>
+        <button id="btn-open-manager" class="icon-btn" title="Open in full tab" data-i18n-title="openManagerTitle">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+            <polyline points="15 3 21 3 21 9"/>
+            <line x1="10" y1="14" x2="21" y2="3"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="popup-main">
+      <!-- Primary source section switcher -->
+      <nav class="mode-switch" id="mode-switch" aria-label="Emoji source" data-i18n-aria="ariaSourceSwitcher">
+        <button class="mode-btn active" data-mode="server">
+          <span data-i18n="modeServer">Server emojis</span>
+        </button>
+        <button class="mode-btn" data-mode="channel">
+          <span data-i18n="modeChannel">From channel (chat)</span>
+          <span class="mode-pill hidden" id="channel-hint-pill">0</span>
+        </button>
+      </nav>
+
+      <!-- State banner (loading / error / no discord tab) -->
+      <div id="state-box" class="state-box hidden"></div>
+
+      <!-- Channel mode helper bar -->
+      <div id="channel-bar" class="channel-bar hidden">
+        <div class="channel-info">
+          <strong id="channel-name-label">#channel</strong>
+          <span class="channel-sub" data-i18n="channelSubShort">Emojis from messages &amp; reactions</span>
+        </div>
+        <div class="channel-actions">
+          <button id="btn-channel-merge" class="mini-btn" title="Add new emojis after scrolling chat" data-i18n="btnChannelMergeShort" data-i18n-title="btnChannelMergeTitle">+ Rescan</button>
+          <button id="btn-channel-clear" class="mini-btn" title="Clear accumulated list" data-i18n="btnChannelClearShort" data-i18n-title="btnChannelClearTitle">Clear</button>
+        </div>
+      </div>
+
+      <!-- Current server header -->
+      <section id="server-bar" class="server-bar hidden">
+        <div class="server-identity">
+          <div id="guild-icon-wrap" class="guild-icon-wrap"></div>
+          <div class="guild-meta">
+            <select id="guild-select" class="guild-select" title="Select server" data-i18n-title="guildSelectTitle"></select>
+            <div class="stats-row" id="stats-row"></div>
+          </div>
+        </div>
+        <div class="guild-id-row" id="guild-id-row">
+          <input id="guild-id-input" type="text" class="guild-id-input" inputmode="numeric" placeholder="Or paste server ID (1234567890…)" data-i18n-placeholder="guildIdPlaceholderPopup">
+          <button id="btn-load-guild-id" class="mini-btn accent-mini" title="Load all server emojis directly (without opening picker)" data-i18n="btnLoadGuildIdPopup" data-i18n-title="btnLoadGuildIdTitle">Load</button>
+        </div>
+      </section>
+
+      <!-- Tabs + search -->
+      <section id="controls-bar" class="controls-bar hidden">
+        <div class="tabs" id="filter-tabs">
+          <button class="tab active" data-filter="all" data-i18n="tabAll">All</button>
+          <button class="tab" data-filter="animated" data-i18n="tabAnimatedShort">GIF</button>
+          <button class="tab" data-filter="static" data-i18n="tabStaticShort">Static</button>
+          <button class="tab" data-filter="stickers" data-i18n="tabStickers">Stickers</button>
+        </div>
+        <div class="search-row">
+          <input id="search-input" type="search" class="search-input" placeholder="Search by name or ID…" data-i18n-placeholder="searchPlaceholderPopup">
+          <button id="btn-select-toggle" class="mini-btn" title="Select / deselect visible items" data-i18n-title="selectToggleTitle">Deselect all</button>
+        </div>
+      </section>
+
+      <!-- Preview grid -->
+      <section id="grid-wrap" class="grid-wrap hidden">
+        <div id="emoji-grid" class="emoji-grid"></div>
+      </section>
+
+      <!-- Collapsible options -->
+      <details id="options-panel" class="options-panel">
+        <summary class="options-summary">
+          <span data-i18n="optionsSummary">Download options</span>
+          <span class="options-hint" id="options-hint">ZIP • Auto</span>
+        </summary>
+        <div class="options-body">
+          <div class="opt-grid">
+            <label class="opt-field">
+              <span data-i18n="optFormatLabel">Emoji format</span>
+              <select id="opt-format" class="opt-select">
+                <option value="auto" data-i18n="optFormatAuto">Auto (GIF + PNG, WebP fallback)</option>
+                <option value="gif_first" data-i18n="optFormatOriginal">Original (no resize)</option>
+                <option value="webp" data-i18n="optFormatWebp">WebP (animated)</option>
+              </select>
+            </label>
+            <label class="opt-field">
+              <span data-i18n="optSizeLabel">Size</span>
+              <select id="opt-size" class="opt-select">
+                <option value="original" data-i18n="optSizeOriginal">Original</option>
+                <option value="128">128 px</option>
+                <option value="96">96 px</option>
+                <option value="64">64 px</option>
+                <option value="48">48 px</option>
+              </select>
+            </label>
+            <label class="opt-field">
+              <span data-i18n="optModeLabel">Mode</span>
+              <select id="opt-mode" class="opt-select">
+                <option value="zip" data-i18n="optModeZip">Single ZIP archive</option>
+                <option value="files" data-i18n="optModeFiles">Separate files</option>
+              </select>
+            </label>
+          </div>
+          <div class="opt-checks">
+            <label class="check"><input type="checkbox" id="opt-stickers" checked> <span data-i18n="optStickersShort">Include stickers</span></label>
+            <label class="check"><input type="checkbox" id="opt-folders" checked> <span data-i18n="optFoldersShort">animated / static folders</span></label>
+            <label class="check"><input type="checkbox" id="opt-meta" checked> <span data-i18n="optMetaShort">Save metadata.json</span></label>
+            <label class="check"><input type="checkbox" id="opt-icon" checked> <span data-i18n="optIconShort">Server icon &amp; banner</span></label>
+            <label class="check"><input type="checkbox" id="opt-id"> <span data-i18n="optIdShort">Append ID to name</span></label>
+            <label class="check"><input type="checkbox" id="opt-saveas"> <span data-i18n="optSaveAsShort">Ask path (Save As)</span></label>
+          </div>
+        </div>
+      </details>
+
+      <!-- Progress bar -->
+      <section id="progress-box" class="progress-box hidden">
+        <div class="progress-head">
+          <span id="progress-title">Preparing…</span>
+          <span id="progress-pct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+        <div class="progress-foot">
+          <span id="progress-detail"></span>
+          <button id="btn-cancel" class="link-btn hidden" data-i18n="btnCancel">Cancel</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="popup-footer">
+      <button id="btn-download" class="primary-btn" disabled>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span id="btn-download-label">Download all</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Preview modal -->
+  <div id="preview-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <div class="modal-card">
+      <button class="modal-close" id="modal-close" title="Close" data-i18n-title="closeTitle">×</button>
+      <div class="modal-preview-box">
+        <img id="modal-img" alt="" class="modal-img">
+      </div>
+      <div class="modal-info">
+        <div class="modal-title" id="modal-title"></div>
+        <div class="modal-tags" id="modal-tags"></div>
+        <div class="modal-details" id="modal-details"></div>
+        <div class="modal-actions">
+          <button id="modal-copy-url" class="secondary-btn" data-i18n="modalCopyUrl">Copy URL</button>
+          <button id="modal-download-one" class="primary-btn" data-i18n="modalDownloadOne">Download file</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lib/i18n.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>

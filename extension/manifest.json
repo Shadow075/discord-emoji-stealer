@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "Discord Emoji Stealer",
+  "version": "1.3.2",
+  "description": "Download all Discord server emojis, stickers, avatar and banner in one click (GIF, WebP, PNG, APNG, Lottie) preserving animations and metadata. English & Russian UI.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "discord-emoji-stealer@zen.local",
+      "strict_min_version": "128.0"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "96": "icons/icon-96.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "Discord Emoji Stealer",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    }
+  },
+  "background": {
+    "scripts": [
+      "lib/zip.js",
+      "lib/discord-extractor.js",
+      "background.js"
+    ]
+  },
+  "permissions": [
+    "activeTab",
+    "downloads",
+    "scripting",
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://discord.com/*",
+    "https://*.discord.com/*",
+    "https://cdn.discordapp.com/*",
+    "https://media.discordapp.net/*"
+  ]
+}

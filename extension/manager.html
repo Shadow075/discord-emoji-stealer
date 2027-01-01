@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Discord Emoji Stealer — Manager</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="mode-manager">
+  <div id="app" class="manager-shell">
+    <aside class="sidebar">
+      <div class="brand sidebar-brand">
+        <img src="icons/icon-48.png" alt="" class="brand-icon">
+        <div class="brand-text">
+          <div class="brand-title" data-i18n="brandTitleFull">Discord Emoji Stealer</div>
+          <div class="brand-sub" id="source-badge">Zen Browser</div>
+        </div>
+        <button id="btn-lang" class="lang-btn sidebar-lang" title="Switch language (EN / RU)">EN</button>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-heading">
+          <span data-i18n="sidebarServers">Discord Servers</span>
+          <button id="btn-refresh" class="icon-btn" title="Refresh from Discord tab" data-i18n-title="refreshFromDiscordTitle">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+              <polyline points="21 3 21 9 15 9"/>
+            </svg>
+          </button>
+        </div>
+        <select id="guild-select" class="hidden"></select>
+        <div class="guild-id-row compact" id="guild-id-row">
+          <input id="guild-id-input" type="text" class="guild-id-input" inputmode="numeric" placeholder="Server ID…" data-i18n-placeholder="guildIdPlaceholderManager">
+          <button id="btn-load-guild-id" class="mini-btn accent-mini" title="Load emojis by server ID" data-i18n="btnLoadGuildIdManager" data-i18n-title="btnLoadGuildIdManagerTitle">Go</button>
+        </div>
+        <div id="guild-list" class="guild-list"></div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-heading"><span data-i18n="sidebarOptions">Options</span></div>
+        <div class="opt-stack">
+          <label class="opt-field">
+            <span data-i18n="optFormatLabel">Emoji format</span>
+            <select id="opt-format" class="opt-select">
+              <option value="auto" data-i18n="optFormatAuto">Auto (GIF + PNG, WebP fallback)</option>
+              <option value="gif_first" data-i18n="optFormatOriginal">Original (no resize)</option>
+              <option value="webp" data-i18n="optFormatWebp">WebP (animated)</option>
+            </select>
+          </label>
+          <label class="opt-field">
+            <span data-i18n="optSizeLabel">Size</span>
+            <select id="opt-size" class="opt-select">
+              <option value="original" data-i18n="optSizeOriginal">Original</option>
+              <option value="128">128 px</option>
+              <option value="96">96 px</option>
+              <option value="64">64 px</option>
+              <option value="48">48 px</option>
+            </select>
+          </label>
+          <label class="opt-field">
+            <span data-i18n="optModeLabelFull">Download mode</span>
+            <select id="opt-mode" class="opt-select">
+              <option value="zip" data-i18n="optModeZip">Single ZIP archive</option>
+              <option value="files" data-i18n="optModeFiles">Separate files</option>
+            </select>
+          </label>
+          <div class="opt-checks vertical">
+            <label class="check"><input type="checkbox" id="opt-stickers" checked> <span data-i18n="optStickersFull">Include server stickers</span></label>
+            <label class="check"><input type="checkbox" id="opt-folders" checked> <span data-i18n="optFoldersFull">Folders: animated / static / stickers</span></label>
+            <label class="check"><input type="checkbox" id="opt-meta" checked> <span data-i18n="optMetaFull">Save metadata.json</span></label>
+            <label class="check"><input type="checkbox" id="opt-icon" checked> <span data-i18n="optIconFull">Save server icon &amp; banner</span></label>
+            <label class="check"><input type="checkbox" id="opt-id"> <span data-i18n="optIdFull">Append ID to filename</span></label>
+            <label class="check"><input type="checkbox" id="opt-saveas"> <span data-i18n="optSaveAsFull">Ask where to save (Save As)</span></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="btn-download" class="primary-btn" disabled>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span id="btn-download-label">Download selected</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="manager-main">
+      <!-- Primary source section switcher -->
+      <nav class="mode-switch manager-mode-switch" id="mode-switch" aria-label="Emoji source" data-i18n-aria="ariaSourceSwitcher">
+        <button class="mode-btn active" data-mode="server">
+          <span data-i18n="modeServerFull">Server emojis (all)</span>
+        </button>
+        <button class="mode-btn" data-mode="channel">
+          <span data-i18n="modeChannel">From channel (chat)</span>
+          <span class="mode-pill hidden" id="channel-hint-pill">0</span>
+        </button>
+      </nav>
+
+      <div id="state-box" class="state-box hidden"></div>
+
+      <!-- Channel mode helper bar -->
+      <div id="channel-bar" class="channel-bar hidden">
+        <div class="channel-info">
+          <strong id="channel-name-label">#channel</strong>
+          <span class="channel-sub" data-i18n="channelSubFull">Emojis &amp; stickers sent in messages and reactions of this channel (including from other servers)</span>
+        </div>
+        <div class="channel-actions">
+          <button id="btn-channel-merge" class="mini-btn" data-i18n="btnChannelMergeFull">+ Rescan after scrolling</button>
+          <button id="btn-channel-clear" class="mini-btn" data-i18n="btnChannelClearFull">Clear</button>
+        </div>
+      </div>
+
+      <section id="server-bar" class="manager-header hidden">
+        <div class="server-identity large">
+          <div id="guild-icon-wrap" class="guild-icon-wrap large"></div>
+          <div class="guild-meta">
+            <h1 id="manager-guild-title" class="manager-title">Server</h1>
+            <div class="stats-row" id="stats-row"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="progress-box" class="progress-box manager-progress hidden">
+        <div class="progress-head">
+          <span id="progress-title">Preparing…</span>
+          <span id="progress-pct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+        <div class="progress-foot">
+          <span id="progress-detail"></span>
+          <button id="btn-cancel" class="link-btn hidden" data-i18n="btnCancel">Cancel</button>
+        </div>
+      </section>
+
+      <section id="controls-bar" class="manager-controls hidden">
+        <div class="tabs" id="filter-tabs">
+          <button class="tab active" data-filter="all" data-i18n="tabAll">All</button>
+          <button class="tab" data-filter="animated" data-i18n="tabAnimatedFull">Animated (GIF)</button>
+          <button class="tab" data-filter="static" data-i18n="tabStaticFull">Static</button>
+          <button class="tab" data-filter="stickers" data-i18n="tabStickers">Stickers</button>
+        </div>
+        <div class="search-row wide">
+          <input id="search-input" type="search" class="search-input" placeholder="Search by name, ID or tag…" data-i18n-placeholder="searchPlaceholderManager">
+          <button id="btn-select-toggle" class="mini-btn" title="Select / deselect visible items" data-i18n-title="selectToggleTitle">Deselect all</button>
+        </div>
+      </section>
+
+      <section id="grid-wrap" class="manager-grid-wrap hidden">
+        <div id="emoji-grid" class="emoji-grid large"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Preview modal -->
+  <div id="preview-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <div class="modal-card">
+      <button class="modal-close" id="modal-close" title="Close" data-i18n-title="closeTitle">×</button>
+      <div class="modal-preview-box">
+        <img id="modal-img" alt="" class="modal-img">
+      </div>
+      <div class="modal-info">
+        <div class="modal-title" id="modal-title"></div>
+        <div class="modal-tags" id="modal-tags"></div>
+        <div class="modal-details" id="modal-details"></div>
+        <div class="modal-actions">
+          <button id="modal-copy-url" class="secondary-btn" data-i18n="modalCopyUrl">Copy URL</button>
+          <button id="modal-download-one" class="primary-btn" data-i18n="modalDownloadOne">Download file</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lib/i18n.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>
